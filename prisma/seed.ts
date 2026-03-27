@@ -1,7 +1,12 @@
+import { config } from "dotenv";
+config({ path: ".env.local" });
+
 import { PrismaClient, UserRole, AuthType } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { createHash } from "crypto";
 
-const prisma = new PrismaClient();
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
+const prisma = new PrismaClient({ adapter });
 
 function hashPassword(password: string): string {
   return createHash("sha256").update(password).digest("hex");

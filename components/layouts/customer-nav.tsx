@@ -49,8 +49,8 @@ export function CustomerNav({ user, cartCount = 0 }: CustomerNavProps) {
                 My Orders
               </Link>
               <Link
-                href="/chat"
-                className={cn("text-sm font-medium transition-colors", pathname === "/chat" ? "text-primary" : "text-muted hover:text-foreground")}
+                href="/support"
+                className={cn("text-sm font-medium transition-colors", pathname === "/support" ? "text-primary" : "text-muted hover:text-foreground")}
               >
                 Chat
               </Link>
