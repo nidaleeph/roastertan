@@ -111,3 +111,21 @@ export const EMAIL_CATEGORIES = [
 ] as const;
 
 export type EmailCategory = (typeof EMAIL_CATEGORIES)[number];
+
+export const VOUCHER_TYPE = {
+  FIRST_ORDER: "FIRST_ORDER",
+  FIFTH_ORDER: "FIFTH_ORDER",
+  STREAK: "STREAK",
+  REFERRAL: "REFERRAL",
+  CUSTOM: "CUSTOM",
+} as const;
+
+export type VoucherType = (typeof VOUCHER_TYPE)[keyof typeof VOUCHER_TYPE];
+
+export const LOYALTY_RULES = {
+  ORDERS_FOR_DISCOUNT: 5,
+  DISCOUNT_PERCENT: 10,
+  STREAK_DAYS_FOR_FREE_MEAL: 5,
+  FIRST_ORDER_DISCOUNT_PERCENT: 20,
+  REFERRAL_DISCOUNT_PERCENT: 10,
+} as const;
