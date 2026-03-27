@@ -67,6 +67,12 @@ model User {
   chatMessages      ChatMessage[]      @relation("chatMessages")
   notifications     Notification[]     @relation("notifications")
   pushSubscriptions PushSubscription[] @relation("pushSubscriptions")
+  reviews           Review[]         @relation("reviews")
+  comments          Comment[]        @relation("comments")
+  dishVotes         DishVote[]       @relation("dishVotes")
+  favorites         Favorite[]       @relation("favorites")
+  referralsGiven    Referral[]       @relation("referralsGiven")
+  referralsReceived Referral[]       @relation("referralsReceived")
 }
 
 // NextAuth.js required models
@@ -122,6 +128,10 @@ model Dish {
 
   orderItems    OrderItem[]
   menuSchedules MenuSchedule[]
+  reviews   Review[]   @relation("reviews")
+  comments  Comment[]  @relation("comments")
+  dishVotes DishVote[] @relation("dishVotes")
+  favorites Favorite[] @relation("favorites")
 }
 
 model Order {
@@ -144,6 +154,7 @@ model Order {
 
   user       User        @relation(fields: [userId], references: [id])
   orderItems OrderItem[]
+  reviews Review[] @relation("reviews")
 }
 
 model OrderItem {
@@ -278,4 +289,76 @@ model PushSubscription {
   createdAt DateTime @default(now())
 
   user User @relation("pushSubscriptions", fields: [userId], references: [id])
+}
+
+enum CommentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  dishId    String
+  orderId   String
+  rating    Int
+  text      String
+  photoUrl  String?
+  createdAt DateTime @default(now())
+
+  user  User  @relation("reviews", fields: [userId], references: [id])
+  dish  Dish  @relation("reviews", fields: [dishId], references: [id])
+  order Order @relation("reviews", fields: [orderId], references: [id])
+
+  @@unique([userId, orderId])
+}
+
+model Comment {
+  id        String        @id @default(cuid())
+  userId    String
+  dishId    String
+  text      String
+  status    CommentStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+
+  user User @relation("comments", fields: [userId], references: [id])
+  dish Dish @relation("comments", fields: [dishId], references: [id])
+}
+
+model DishVote {
+  id        String   @id @default(cuid())
+  userId    String
+  dishId    String
+  createdAt DateTime @default(now())
+
+  user User @relation("dishVotes", fields: [userId], references: [id])
+  dish Dish @relation("dishVotes", fields: [dishId], references: [id])
+
+  @@unique([userId, dishId])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  dishId    String
+  createdAt DateTime @default(now())
+
+  user User @relation("favorites", fields: [userId], references: [id])
+  dish Dish @relation("favorites", fields: [dishId], references: [id])
+
+  @@unique([userId, dishId])
+}
+
+model Referral {
+  id             String   @id @default(cuid())
+  referrerUserId String
+  referredUserId String
+  completed      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  referrer User @relation("referralsGiven", fields: [referrerUserId], references: [id])
+  referred User @relation("referralsReceived", fields: [referredUserId], references: [id])
+
+  @@unique([referrerUserId, referredUserId])
 }
