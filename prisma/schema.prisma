@@ -58,9 +58,15 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  orders        Order[]
-  accounts      Account[]
-  sessions      Session[]
+  orders            Order[]
+  accounts          Account[]
+  sessions          Session[]
+  emailLogs         EmailLog[]         @relation("emailLogs")
+  emailRules        EmailRule[]        @relation("emailRules")
+  conversations     Conversation[]     @relation("conversations")
+  chatMessages      ChatMessage[]      @relation("chatMessages")
+  notifications     Notification[]     @relation("notifications")
+  pushSubscriptions PushSubscription[] @relation("pushSubscriptions")
 }
 
 // NextAuth.js required models
@@ -175,4 +181,101 @@ model BusinessConfig {
   maintenanceMode    Boolean  @default(false)
   announcementText   String?
   announcementActive Boolean  @default(false)
+}
+
+enum EmailStatus {
+  QUEUED
+  HELD
+  SENT
+  FAILED
+  BLOCKED
+}
+
+enum EmailRuleType {
+  BLOCK_EMAIL
+  BLOCK_CATEGORY
+  HOLD_ALL
+  HOLD_USER
+}
+
+enum NotificationType {
+  ORDER
+  PROMO
+  CHAT
+  SYSTEM
+}
+
+model EmailLog {
+  id           String      @id @default(cuid())
+  toEmail      String
+  toUserId     String?
+  templateName String
+  subject      String
+  status       EmailStatus @default(QUEUED)
+  category     String
+  sentAt       DateTime?
+  error        String?
+  createdAt    DateTime    @default(now())
+
+  toUser User? @relation("emailLogs", fields: [toUserId], references: [id])
+}
+
+model EmailRule {
+  id             String        @id @default(cuid())
+  type           EmailRuleType
+  targetEmail    String?
+  targetUserId   String?
+  targetCategory String?
+  active         Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+
+  targetUser User? @relation("emailRules", fields: [targetUserId], references: [id])
+}
+
+model Conversation {
+  id               String   @id @default(cuid())
+  customerId       String
+  lastMessageAt    DateTime @default(now())
+  unreadByAdmin    Int      @default(0)
+  unreadByCustomer Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  customer User          @relation("conversations", fields: [customerId], references: [id])
+  messages ChatMessage[]
+}
+
+model ChatMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  text           String
+  read           Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("chatMessages", fields: [senderId], references: [id])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  read      Boolean          @default(false)
+  link      String?
+  createdAt DateTime         @default(now())
+
+  user User @relation("notifications", fields: [userId], references: [id])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation("pushSubscriptions", fields: [userId], references: [id])
 }

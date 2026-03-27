@@ -70,3 +70,44 @@ export const ALLOWED_IMAGE_TYPES = [
   "image/png",
   "image/webp",
 ] as const;
+
+export const EMAIL_STATUS = {
+  QUEUED: "QUEUED",
+  HELD: "HELD",
+  SENT: "SENT",
+  FAILED: "FAILED",
+  BLOCKED: "BLOCKED",
+} as const;
+
+export type EmailStatus = (typeof EMAIL_STATUS)[keyof typeof EMAIL_STATUS];
+
+export const EMAIL_RULE_TYPE = {
+  BLOCK_EMAIL: "BLOCK_EMAIL",
+  BLOCK_CATEGORY: "BLOCK_CATEGORY",
+  HOLD_ALL: "HOLD_ALL",
+  HOLD_USER: "HOLD_USER",
+} as const;
+
+export type EmailRuleType =
+  (typeof EMAIL_RULE_TYPE)[keyof typeof EMAIL_RULE_TYPE];
+
+export const NOTIFICATION_TYPE = {
+  ORDER: "ORDER",
+  PROMO: "PROMO",
+  CHAT: "CHAT",
+  SYSTEM: "SYSTEM",
+} as const;
+
+export type NotificationType =
+  (typeof NOTIFICATION_TYPE)[keyof typeof NOTIFICATION_TYPE];
+
+export const EMAIL_CATEGORIES = [
+  "auth",
+  "order",
+  "promo",
+  "review",
+  "system",
+  "chat",
+] as const;
+
+export type EmailCategory = (typeof EMAIL_CATEGORIES)[number];
