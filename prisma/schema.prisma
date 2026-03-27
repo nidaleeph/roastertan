@@ -75,6 +75,7 @@ model User {
   referralsReceived Referral[]       @relation("referralsReceived")
   loyalty  Loyalty?   @relation("loyalty")
   vouchers Voucher[]  @relation("vouchers")
+  activityLogs AdminActivityLog[] @relation("activityLogs")
 }
 
 // NextAuth.js required models
@@ -406,4 +407,32 @@ model Voucher {
 
   user   User?   @relation("vouchers", fields: [userId], references: [id])
   orders Order[] @relation("voucherOrders")
+}
+
+enum ExpenseType {
+  INGREDIENT
+  GAS
+  MISC
+}
+
+model Expense {
+  id          String      @id @default(cuid())
+  type        ExpenseType
+  description String
+  amount      Decimal     @db.Decimal(10, 2)
+  date        DateTime    @db.Date
+  notes       String?
+  createdAt   DateTime    @default(now())
+}
+
+model AdminActivityLog {
+  id         String   @id @default(cuid())
+  adminId    String
+  action     String
+  entityType String
+  entityId   String
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  admin User @relation("activityLogs", fields: [adminId], references: [id])
 }

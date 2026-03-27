@@ -129,3 +129,11 @@ export const LOYALTY_RULES = {
   FIRST_ORDER_DISCOUNT_PERCENT: 20,
   REFERRAL_DISCOUNT_PERCENT: 10,
 } as const;
+
+export const EXPENSE_TYPE = {
+  INGREDIENT: "INGREDIENT",
+  GAS: "GAS",
+  MISC: "MISC",
+} as const;
+
+export type ExpenseType = (typeof EXPENSE_TYPE)[keyof typeof EXPENSE_TYPE];
