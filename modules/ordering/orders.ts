@@ -64,6 +64,24 @@ export async function createOrder(data: {
     totalPrice: Number(order.totalPrice),
   });
 
+  const { inngest } = await import("@/inngest/client");
+  const orderUser = await prisma.user.findUnique({ where: { id: data.userId } });
+  if (orderUser) {
+    await inngest.send({
+      name: "order/created",
+      data: {
+        orderId: order.id, userId: data.userId, userEmail: orderUser.email,
+        userName: orderUser.name, orderNumber: order.orderNumber,
+        items: orderItems.map((i) => ({
+          name: dishMap.get(i.dishId)?.name ?? "Unknown",
+          quantity: i.quantity, unitPrice: i.unitPrice,
+        })),
+        totalPrice: Number(order.totalPrice), paymentMethod: data.paymentMethod,
+        pickupTime: data.pickupTime.toISOString(),
+      },
+    });
+  }
+
   return order;
 }
 
@@ -115,6 +133,35 @@ export async function updateOrderStatus(orderId: string, newStatus: string) {
   });
 
   await triggerOrderUpdate(orderId, newStatus);
+
+  if (newStatus === "READY" || newStatus === "CANCELLED") {
+    const { inngest } = await import("@/inngest/client");
+    const orderWithUser = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: { user: true },
+    });
+    if (orderWithUser) {
+      if (newStatus === "READY") {
+        await inngest.send({
+          name: "order/ready",
+          data: {
+            orderId, userId: orderWithUser.userId, userEmail: orderWithUser.user.email,
+            userName: orderWithUser.user.name, orderNumber: orderWithUser.orderNumber,
+          },
+        });
+      } else if (newStatus === "CANCELLED") {
+        await inngest.send({
+          name: "order/cancelled",
+          data: {
+            orderId, userId: orderWithUser.userId, userEmail: orderWithUser.user.email,
+            userName: orderWithUser.user.name, orderNumber: orderWithUser.orderNumber,
+            reason: orderWithUser.cancellationReason,
+          },
+        });
+      }
+    }
+  }
+
   return updated;
 }
 
