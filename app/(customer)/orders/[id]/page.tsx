@@ -7,6 +7,7 @@ import { OrderQR } from "@/components/orders/order-qr";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 type OrderItem = {
@@ -148,6 +149,13 @@ export default function OrderDetailPage({
           </div>
         </div>
       </Card>
+
+      {/* Receipt Download */}
+      {order.status === "COMPLETED" && (
+        <a href={`/api/receipts/${order.id}`} target="_blank" rel="noopener noreferrer">
+          <Button variant="outline" className="w-full">📄 Download Receipt</Button>
+        </a>
+      )}
     </div>
   );
 }

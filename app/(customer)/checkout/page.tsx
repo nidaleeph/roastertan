@@ -24,6 +24,7 @@ export default function CheckoutPage() {
   const [voucherCode, setVoucherCode] = useState("");
   const [appliedVoucher, setAppliedVoucher] = useState<any>(null);
   const [applyingVoucher, setApplyingVoucher] = useState(false);
+  const [pickupDate, setPickupDate] = useState<string>(new Date().toISOString().split("T")[0]);
 
   if (items.length === 0) {
     return (
@@ -61,8 +62,13 @@ export default function CheckoutPage() {
 
     setPlacing(true);
     try {
-      const pickupTime = new Date();
-      pickupTime.setMinutes(pickupTime.getMinutes() + 30);
+      const today = new Date().toISOString().split("T")[0];
+      const pickupTime = new Date(pickupDate);
+      if (pickupDate === today) {
+        pickupTime.setMinutes(pickupTime.getMinutes() + 30);
+      } else {
+        pickupTime.setHours(12, 0, 0, 0);
+      }
 
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -73,6 +79,7 @@ export default function CheckoutPage() {
           pickupTime: pickupTime.toISOString(),
           screenshotUrl: screenshotUrl ?? undefined,
           voucherCode: appliedVoucher ? voucherCode : undefined,
+          isAdvanceOrder: pickupDate !== today,
         }),
       });
 
@@ -99,6 +106,21 @@ export default function CheckoutPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         {/* Left: Payment */}
         <div className="flex flex-col gap-6">
+          {/* Pickup Date Selection */}
+          <Card>
+            <h2 className="font-heading font-semibold text-lg mb-4">Pickup Date</h2>
+            <input
+              type="date"
+              value={pickupDate}
+              min={new Date().toISOString().split("T")[0]}
+              onChange={(e) => setPickupDate(e.target.value)}
+              className="w-full rounded-xl border border-border bg-surface px-4 py-2.5 text-sm outline-none focus:border-primary"
+            />
+            {pickupDate !== new Date().toISOString().split("T")[0] && (
+              <p className="text-xs text-muted mt-2">Advance order — pickup scheduled for noon on the selected date.</p>
+            )}
+          </Card>
+
           {/* Payment Method Selection */}
           <Card>
             <h2 className="font-heading font-semibold text-lg mb-4">Payment Method</h2>
