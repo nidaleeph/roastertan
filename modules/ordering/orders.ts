@@ -1,0 +1,138 @@
+import { canTransitionStatus } from "@/modules/payment/verification";
+import QRCode from "qrcode";
+
+export async function createOrder(data: {
+  userId: string;
+  items: { dishId: string; quantity: number }[];
+  paymentMethod: "GCASH" | "CASH_ON_PICKUP";
+  pickupTime: Date;
+  screenshotUrl?: string;
+  isAdvanceOrder?: boolean;
+}) {
+  const { prisma } = await import("@/lib/prisma");
+  const { generateOrderNumber } = await import("@/lib/utils");
+  const { triggerNewOrder } = await import("@/modules/notifications/pusher");
+
+  const dishes = await prisma.dish.findMany({
+    where: { id: { in: data.items.map((i) => i.dishId) } },
+  });
+
+  const dishMap = new Map(dishes.map((d) => [d.id, d]));
+
+  let totalPrice = 0;
+  const orderItems = data.items.map((item) => {
+    const dish = dishMap.get(item.dishId);
+    if (!dish) throw new Error(`Dish ${item.dishId} not found`);
+    const unitPrice = Number(dish.price);
+    totalPrice += unitPrice * item.quantity;
+    return { dishId: item.dishId, quantity: item.quantity, unitPrice };
+  });
+
+  const orderNumber = generateOrderNumber();
+  const qrCode = await QRCode.toDataURL(orderNumber);
+
+  const order = await prisma.order.create({
+    data: {
+      userId: data.userId,
+      orderNumber,
+      qrCode,
+      totalPrice,
+      status: data.paymentMethod === "CASH_ON_PICKUP" ? "PREPARING" : "PENDING",
+      paymentMethod: data.paymentMethod,
+      paymentStatus: "PENDING",
+      screenshotUrl: data.screenshotUrl,
+      pickupTime: data.pickupTime,
+      isAdvanceOrder: data.isAdvanceOrder ?? false,
+      orderItems: { create: orderItems },
+    },
+    include: { orderItems: { include: { dish: true } } },
+  });
+
+  // Update menu schedule order counts
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  for (const item of data.items) {
+    await prisma.menuSchedule.updateMany({
+      where: { dishId: item.dishId, date: today },
+      data: { orderCount: { increment: item.quantity } },
+    });
+  }
+
+  await triggerNewOrder({
+    id: order.id,
+    orderNumber: order.orderNumber,
+    totalPrice: Number(order.totalPrice),
+  });
+
+  return order;
+}
+
+export async function getOrderById(id: string) {
+  const { prisma } = await import("@/lib/prisma");
+  return prisma.order.findUnique({
+    where: { id },
+    include: {
+      orderItems: { include: { dish: true } },
+      user: { select: { name: true, email: true, phone: true } },
+    },
+  });
+}
+
+export async function getOrdersByUserId(userId: string) {
+  const { prisma } = await import("@/lib/prisma");
+  return prisma.order.findMany({
+    where: { userId },
+    include: { orderItems: { include: { dish: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+export async function getAllOrders() {
+  const { prisma } = await import("@/lib/prisma");
+  return prisma.order.findMany({
+    include: {
+      orderItems: { include: { dish: true } },
+      user: { select: { name: true, email: true, phone: true } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+export async function updateOrderStatus(orderId: string, newStatus: string) {
+  const { prisma } = await import("@/lib/prisma");
+  const { triggerOrderUpdate } = await import("@/modules/notifications/pusher");
+
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) throw new Error("Order not found");
+
+  if (!canTransitionStatus(order.status, newStatus)) {
+    throw new Error(`Cannot transition from ${order.status} to ${newStatus}`);
+  }
+
+  const updated = await prisma.order.update({
+    where: { id: orderId },
+    data: { status: newStatus as any },
+  });
+
+  await triggerOrderUpdate(orderId, newStatus);
+  return updated;
+}
+
+export async function verifyPayment(orderId: string) {
+  const { prisma } = await import("@/lib/prisma");
+  return prisma.order.update({
+    where: { id: orderId },
+    data: { paymentStatus: "VERIFIED" },
+  });
+}
+
+export async function getOrderByOrderNumber(orderNumber: string) {
+  const { prisma } = await import("@/lib/prisma");
+  return prisma.order.findUnique({
+    where: { orderNumber },
+    include: {
+      orderItems: { include: { dish: true } },
+      user: { select: { name: true, email: true, phone: true } },
+    },
+  });
+}
