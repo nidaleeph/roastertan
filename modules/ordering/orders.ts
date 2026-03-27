@@ -8,6 +8,7 @@ export async function createOrder(data: {
   pickupTime: Date;
   screenshotUrl?: string;
   isAdvanceOrder?: boolean;
+  voucherCode?: string;
 }) {
   const { prisma } = await import("@/lib/prisma");
   const { generateOrderNumber } = await import("@/lib/utils");
@@ -28,6 +29,24 @@ export async function createOrder(data: {
     return { dishId: item.dishId, quantity: item.quantity, unitPrice };
   });
 
+  let discountApplied = 0;
+  let voucherId: string | null = null;
+
+  if (data.voucherCode) {
+    const { getVoucherByCode, isVoucherValid, calculateDiscount, redeemVoucher } = await import("@/modules/loyalty/vouchers");
+    const voucher = await getVoucherByCode(data.voucherCode);
+    if (voucher && isVoucherValid(voucher)) {
+      if (!voucher.userId || voucher.userId === data.userId) {
+        discountApplied = calculateDiscount(
+          { discountPercent: voucher.discountPercent, discountAmount: voucher.discountAmount ? Number(voucher.discountAmount) : null, freeMeal: voucher.freeMeal },
+          totalPrice,
+        );
+        voucherId = voucher.id;
+        await redeemVoucher(voucher.id);
+      }
+    }
+  }
+
   const orderNumber = generateOrderNumber();
   const qrCode = await QRCode.toDataURL(orderNumber);
 
@@ -36,7 +55,9 @@ export async function createOrder(data: {
       userId: data.userId,
       orderNumber,
       qrCode,
-      totalPrice,
+      totalPrice: totalPrice - discountApplied,
+      discountApplied: discountApplied > 0 ? discountApplied : null,
+      voucherId,
       status: data.paymentMethod === "CASH_ON_PICKUP" ? "PREPARING" : "PENDING",
       paymentMethod: data.paymentMethod,
       paymentStatus: "PENDING",
