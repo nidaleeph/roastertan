@@ -13,6 +13,11 @@ const NAV_ITEMS = [
   { href: "/admin/email", label: "Email Hub", icon: "📧" },
   { href: "/admin/moderation", label: "Moderation", icon: "🛡" },
   { href: "/admin/promos", label: "Promos", icon: "🎟" },
+  { href: "/admin/analytics", label: "Analytics", icon: "📈" },
+  { href: "/admin/expenses", label: "Expenses", icon: "💰" },
+  { href: "/admin/kitchen", label: "Kitchen", icon: "🍳" },
+  { href: "/admin/activity-log", label: "Activity Log", icon: "📋" },
+  { href: "/admin/menu/schedule", label: "Schedule", icon: "📅" },
   { href: "/admin/config", label: "Settings", icon: "⚙️" },
 ];
 
