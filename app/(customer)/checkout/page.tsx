@@ -1,0 +1,161 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
+import { useCart } from "@/components/cart/cart-provider";
+import { CartItemRow } from "@/components/cart/cart-item";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { GCashQRDisplay } from "@/components/payment/gcash-qr-display";
+import { ScreenshotUpload } from "@/components/payment/screenshot-upload";
+import { CashPickupSelect } from "@/components/payment/cash-pickup-select";
+import { formatCurrency } from "@/lib/utils";
+
+type PaymentMethod = "GCASH" | "CASH_ON_PICKUP";
+
+export default function CheckoutPage() {
+  const router = useRouter();
+  const { items, total, updateItemQuantity, removeItem, clearCart } = useCart();
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("GCASH");
+  const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
+  const [placing, setPlacing] = useState(false);
+
+  if (items.length === 0) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-16 text-center">
+        <p className="text-5xl mb-4">🛒</p>
+        <h1 className="font-heading font-bold text-2xl mb-2">Your cart is empty</h1>
+        <p className="text-muted mb-6">Add some items from the menu to get started.</p>
+        <Button onClick={() => router.push("/menu")}>Browse Menu</Button>
+      </div>
+    );
+  }
+
+  async function handlePlaceOrder() {
+    if (paymentMethod === "GCASH" && !screenshotUrl) {
+      toast.error("Please upload your GCash payment screenshot.");
+      return;
+    }
+
+    setPlacing(true);
+    try {
+      const pickupTime = new Date();
+      pickupTime.setMinutes(pickupTime.getMinutes() + 30);
+
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: items.map((i) => ({ dishId: i.dishId, quantity: i.quantity })),
+          paymentMethod,
+          pickupTime: pickupTime.toISOString(),
+          screenshotUrl: screenshotUrl ?? undefined,
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error ?? "Failed to place order");
+      }
+
+      const order = await res.json();
+      clearCart();
+      toast.success("Order placed successfully!");
+      router.push(`/orders/${order.id}`);
+    } catch (err: any) {
+      toast.error(err.message ?? "Something went wrong");
+    } finally {
+      setPlacing(false);
+    }
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-8">
+      <h1 className="font-heading font-bold text-3xl mb-8">Checkout</h1>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        {/* Left: Payment */}
+        <div className="flex flex-col gap-6">
+          {/* Payment Method Selection */}
+          <Card>
+            <h2 className="font-heading font-semibold text-lg mb-4">Payment Method</h2>
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("GCASH")}
+                className={`w-full flex items-center gap-4 rounded-2xl border-2 p-4 transition-all text-left ${
+                  paymentMethod === "GCASH"
+                    ? "border-primary bg-primary/5"
+                    : "border-border bg-surface hover:border-primary/40"
+                }`}
+              >
+                <div
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                    paymentMethod === "GCASH" ? "border-primary bg-primary" : "border-border"
+                  }`}
+                >
+                  {paymentMethod === "GCASH" && (
+                    <svg className="h-3 w-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  )}
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground">GCash</p>
+                  <p className="text-sm text-muted">Pay via GCash QR or number</p>
+                </div>
+              </button>
+
+              <CashPickupSelect
+                selected={paymentMethod === "CASH_ON_PICKUP"}
+                onSelect={() => setPaymentMethod("CASH_ON_PICKUP")}
+              />
+            </div>
+          </Card>
+
+          {/* GCash Details */}
+          {paymentMethod === "GCASH" && (
+            <Card>
+              <h2 className="font-heading font-semibold text-lg mb-4">GCash Payment</h2>
+              <GCashQRDisplay />
+              <div className="mt-4">
+                <ScreenshotUpload onUpload={(url) => setScreenshotUrl(url)} />
+              </div>
+            </Card>
+          )}
+        </div>
+
+        {/* Right: Order Summary */}
+        <div className="flex flex-col gap-6">
+          <Card>
+            <h2 className="font-heading font-semibold text-lg mb-4">Order Summary</h2>
+            <div className="flex flex-col">
+              {items.map((item) => (
+                <CartItemRow
+                  key={item.dishId}
+                  item={item}
+                  onUpdateQuantity={(qty) => updateItemQuantity(item.dishId, qty)}
+                  onRemove={() => removeItem(item.dishId)}
+                />
+              ))}
+            </div>
+            <div className="mt-4 pt-4 border-t border-border flex items-center justify-between">
+              <span className="font-semibold">Total</span>
+              <span className="font-bold text-lg text-primary">{formatCurrency(total)}</span>
+            </div>
+          </Card>
+
+          <Button
+            onClick={handlePlaceOrder}
+            loading={placing}
+            size="lg"
+            className="w-full"
+          >
+            {placing ? "Placing Order..." : "Place Order"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
