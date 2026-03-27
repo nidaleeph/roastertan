@@ -18,6 +18,7 @@ const NAV_ITEMS = [
   { href: "/admin/kitchen", label: "Kitchen", icon: "🍳" },
   { href: "/admin/activity-log", label: "Activity Log", icon: "📋" },
   { href: "/admin/menu/schedule", label: "Schedule", icon: "📅" },
+  { href: "/admin/walkin-qr", label: "Walk-In QR", icon: "📱" },
   { href: "/admin/config", label: "Settings", icon: "⚙️" },
 ];
 
