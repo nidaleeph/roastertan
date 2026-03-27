@@ -48,5 +48,11 @@ export async function POST(request: NextRequest) {
     },
   });
 
+  const { inngest } = await import("@/inngest/client");
+  await inngest.send({
+    name: "user/registered",
+    data: { userId: user.id, userEmail: user.email, userName: user.name },
+  });
+
   return NextResponse.json(user, { status: 201 });
 }

@@ -35,6 +35,16 @@ const TEMPLATES: Record<string, TemplateRegistryEntry> = {
     category: "review",
     component: "emails/review-request",
   },
+  "promo-notification": {
+    subject: "You've earned a reward! 🎉",
+    category: "promo",
+    component: "emails/promo-notification",
+  },
+  "loyalty-milestone": {
+    subject: "Milestone Reached! 🏆",
+    category: "promo",
+    component: "emails/loyalty-milestone",
+  },
 };
 
 export function getTemplate(name: string): TemplateRegistryEntry | undefined {
