@@ -162,6 +162,24 @@ export async function updateOrderStatus(orderId: string, newStatus: string) {
     }
   }
 
+  if (newStatus === "COMPLETED") {
+    const { inngest } = await import("@/inngest/client");
+    const orderWithDetails = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: { user: true, orderItems: { include: { dish: true } } },
+    });
+    if (orderWithDetails) {
+      await inngest.send({
+        name: "order/completed",
+        data: {
+          orderId, userId: orderWithDetails.userId, userEmail: orderWithDetails.user.email,
+          userName: orderWithDetails.user.name,
+          dishNames: orderWithDetails.orderItems.map((i) => i.dish.name),
+        },
+      });
+    }
+  }
+
   return updated;
 }
 

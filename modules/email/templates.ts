@@ -30,6 +30,11 @@ const TEMPLATES: Record<string, TemplateRegistryEntry> = {
     category: "order",
     component: "emails/order-cancelled",
   },
+  "review-request": {
+    subject: "How was your meal? 🍽",
+    category: "review",
+    component: "emails/review-request",
+  },
 };
 
 export function getTemplate(name: string): TemplateRegistryEntry | undefined {
