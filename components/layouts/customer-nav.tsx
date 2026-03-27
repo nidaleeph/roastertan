@@ -6,9 +6,10 @@ import { motion } from "framer-motion";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 
 type CustomerNavProps = {
-  user?: { name: string; avatarUrl?: string | null } | null;
+  user?: { name: string; avatarUrl?: string | null; id?: string } | null;
   cartCount?: number;
 };
 
@@ -47,6 +48,13 @@ export function CustomerNav({ user, cartCount = 0 }: CustomerNavProps) {
               >
                 My Orders
               </Link>
+              <Link
+                href="/chat"
+                className={cn("text-sm font-medium transition-colors", pathname === "/chat" ? "text-primary" : "text-muted hover:text-foreground")}
+              >
+                Chat
+              </Link>
+              <NotificationBell userId={user.id ?? ""} />
               <Link href="/checkout" className="relative">
                 <span className="text-xl">🛒</span>
                 {cartCount > 0 && (

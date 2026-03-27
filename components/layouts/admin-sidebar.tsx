@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { href: "/admin/orders", label: "Orders", icon: "🧾" },
   { href: "/admin/menu", label: "Menu", icon: "🍽️" },
   { href: "/admin/scan", label: "QR Scanner", icon: "📷" },
+  { href: "/admin/chat", label: "Chat", icon: "💬" },
   { href: "/admin/config", label: "Settings", icon: "⚙️" },
 ];
 
