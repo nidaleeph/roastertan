@@ -11,6 +11,7 @@ import { GCashQRDisplay } from "@/components/payment/gcash-qr-display";
 import { ScreenshotUpload } from "@/components/payment/screenshot-upload";
 import { CashPickupSelect } from "@/components/payment/cash-pickup-select";
 import { formatCurrency } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 
 type PaymentMethod = "GCASH" | "CASH_ON_PICKUP";
 
@@ -20,6 +21,9 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("GCASH");
   const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
+  const [voucherCode, setVoucherCode] = useState("");
+  const [appliedVoucher, setAppliedVoucher] = useState<any>(null);
+  const [applyingVoucher, setApplyingVoucher] = useState(false);
 
   if (items.length === 0) {
     return (
@@ -30,6 +34,23 @@ export default function CheckoutPage() {
         <Button onClick={() => router.push("/menu")}>Browse Menu</Button>
       </div>
     );
+  }
+
+  async function handleApplyVoucher() {
+    if (!voucherCode.trim()) return;
+    setApplyingVoucher(true);
+    try {
+      const res = await fetch(`/api/vouchers/${voucherCode}`);
+      if (!res.ok) { const err = await res.json(); throw new Error(err.error); }
+      const voucher = await res.json();
+      setAppliedVoucher(voucher);
+      toast.success("Voucher applied!");
+    } catch (error: any) {
+      toast.error(error.message ?? "Invalid voucher");
+      setAppliedVoucher(null);
+    } finally {
+      setApplyingVoucher(false);
+    }
   }
 
   async function handlePlaceOrder() {
@@ -51,6 +72,7 @@ export default function CheckoutPage() {
           paymentMethod,
           pickupTime: pickupTime.toISOString(),
           screenshotUrl: screenshotUrl ?? undefined,
+          voucherCode: appliedVoucher ? voucherCode : undefined,
         }),
       });
 
@@ -141,9 +163,65 @@ export default function CheckoutPage() {
               ))}
             </div>
             <div className="mt-4 pt-4 border-t border-border flex items-center justify-between">
-              <span className="font-semibold">Total</span>
-              <span className="font-bold text-lg text-primary">{formatCurrency(total)}</span>
+              <span className="font-semibold">Subtotal</span>
+              <span className="font-semibold">{formatCurrency(total)}</span>
             </div>
+            {appliedVoucher && (
+              <div className="flex items-center justify-between text-accent">
+                <span className="text-sm">Voucher discount</span>
+                <span className="font-semibold text-sm">
+                  -{formatCurrency(
+                    appliedVoucher.freeMeal
+                      ? total
+                      : appliedVoucher.discountPercent
+                        ? Math.round(total * appliedVoucher.discountPercent / 100)
+                        : appliedVoucher.discountAmount ?? 0
+                  )}
+                </span>
+              </div>
+            )}
+            <div className="flex items-center justify-between pt-2 border-t border-border">
+              <span className="font-bold">Total</span>
+              <span className="font-bold text-lg text-primary">
+                {formatCurrency(
+                  appliedVoucher
+                    ? Math.max(0, total - (
+                        appliedVoucher.freeMeal
+                          ? total
+                          : appliedVoucher.discountPercent
+                            ? Math.round(total * appliedVoucher.discountPercent / 100)
+                            : appliedVoucher.discountAmount ?? 0
+                      ))
+                    : total
+                )}
+              </span>
+            </div>
+          </Card>
+
+          <Card>
+            <h2 className="font-heading font-semibold text-lg mb-3">Voucher Code</h2>
+            <div className="flex gap-2">
+              <Input
+                placeholder="Enter voucher code"
+                value={voucherCode}
+                onChange={(e) => { setVoucherCode(e.target.value.toUpperCase()); setAppliedVoucher(null); }}
+                className="flex-1"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleApplyVoucher}
+                loading={applyingVoucher}
+                disabled={!voucherCode.trim()}
+              >
+                Apply
+              </Button>
+            </div>
+            {appliedVoucher && (
+              <p className="text-sm text-accent mt-2">
+                ✓ {appliedVoucher.freeMeal ? "Free meal" : appliedVoucher.discountPercent ? `${appliedVoucher.discountPercent}% off` : `₱${appliedVoucher.discountAmount} off`} applied!
+              </p>
+            )}
           </Card>
 
           <Button

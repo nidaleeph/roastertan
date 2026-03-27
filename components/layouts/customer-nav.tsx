@@ -60,6 +60,12 @@ export function CustomerNav({ user, cartCount = 0 }: CustomerNavProps) {
               >
                 Favorites
               </Link>
+              <Link
+                href="/loyalty"
+                className={cn("text-sm font-medium transition-colors", pathname === "/loyalty" ? "text-primary" : "text-muted hover:text-foreground")}
+              >
+                Rewards
+              </Link>
               <NotificationBell userId={user.id ?? ""} />
               <Link href="/checkout" className="relative">
                 <span className="text-xl">🛒</span>
