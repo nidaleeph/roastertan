@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { href: "/admin/scan", label: "QR Scanner", icon: "📷" },
   { href: "/admin/chat", label: "Chat", icon: "💬" },
   { href: "/admin/email", label: "Email Hub", icon: "📧" },
+  { href: "/admin/moderation", label: "Moderation", icon: "🛡" },
   { href: "/admin/config", label: "Settings", icon: "⚙️" },
 ];
 
